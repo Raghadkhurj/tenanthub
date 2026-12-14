@@ -22,15 +22,62 @@ namespace TenantHub.Services
                 CreatedDate = project.CreatedDate
             };
         }
-
-        public async Task<List<ProjectResponse>> GetAllAsync(int tenantId)
+        public async Task<ProjectListResponse> GetAllAsync(int tenantId, ProjectQuery projectQuery)
         {
-            return await _context.Projects
+            var projects = _context.Projects
                 .AsNoTracking()
-                .Where(p => p.TenantId == tenantId)
+                .Where(p => p.TenantId == tenantId);
+            if (!string.IsNullOrWhiteSpace(projectQuery.Search))
+            {
+                projects = projects.Where(p => p.Name.Contains(projectQuery.Search));
+            }
+
+            if (projectQuery.Status.HasValue)
+            {
+                projects = projects.Where(p => p.Status == projectQuery.Status.Value);
+            }
+            var totalCount = await projects.CountAsync();
+
+            if (projectQuery.SortBy == "name")
+            {
+                if (projectQuery.SortDir == "asc")
+                {
+                    projects = projects.OrderBy(p => p.Name);
+                }
+                else
+                {
+                    projects = projects.OrderByDescending(p => p.Name);
+                }
+            }
+            else
+            {
+                if (projectQuery.SortDir == "asc")
+                {
+                    projects = projects.OrderBy(p => p.CreatedDate);
+                }
+                else
+                {
+                    projects = projects.OrderByDescending(p => p.CreatedDate);
+                }
+            }
+            projects = projects
+                .Skip((projectQuery.Page - 1) * projectQuery.PageSize)
+                .Take(projectQuery.PageSize);
+
+            var items = await projects
                 .Select(p => ToResponse(p))
                 .ToListAsync();
+
+            return new ProjectListResponse
+            {
+                Items = items,
+                Page = projectQuery.Page,
+                PageSize = projectQuery.PageSize,
+                TotalCount = totalCount
+            };
         }
+
+
         public async Task<ProjectResponse?> GetByIdAsync(int id, int tenantId)
         {
             var project = await _context.Projects
@@ -76,7 +123,6 @@ namespace TenantHub.Services
             {
                 return null;
             }
-
             project.Name = request.Name;
             project.Description = request.Description;
             project.Status = request.Status;
@@ -85,7 +131,6 @@ namespace TenantHub.Services
 
             return ToResponse(project);
         }
-
         public async Task<bool> DeleteAsync(int id, int tenantId)
         {
             var project = await _context.Projects

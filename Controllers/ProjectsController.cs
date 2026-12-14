@@ -22,9 +22,9 @@ namespace TenantHub.Controllers
         private int GetUserId() => int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
 
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll([FromQuery] ProjectQuery projectQuery)
         {
-            var projects = await _projectService.GetAllAsync(GetTenantId());
+            var projects = await _projectService.GetAllAsync( GetTenantId(),projectQuery);
             return Ok(projects);
         }
 
