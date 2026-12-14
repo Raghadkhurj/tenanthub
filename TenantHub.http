@@ -141,3 +141,59 @@ Authorization: Bearer {{loginA.response.body.$.token}}
 ### 17. A gets it after delete. Expected: 404
 GET {{host}}/projects/{{createProject.response.body.$.id}}
 Authorization: Bearer {{loginA.response.body.$.token}}
+
+### Setup 1: create Website (status 1). 409 if it already exists is OK
+POST {{host}}/projects
+Authorization: Bearer {{loginA.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Website",
+  "description": "Company website",
+  "status": 1
+}
+
+### Setup 2: create Mobile App (status 0, no description)
+POST {{host}}/projects
+Authorization: Bearer {{loginA.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Mobile App",
+  "status": 0
+}
+
+### Setup 3: create Backend API (status 0)
+POST {{host}}/projects
+Authorization: Bearer {{loginA.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Backend API",
+  "description": "REST API for the system",
+  "status": 0
+}
+### 18. Search "app". Expected: only Mobile App
+GET {{host}}/projects?search=app
+Authorization: Bearer {{loginA.response.body.$.token}}
+### 19. Filter by status Active. Expected: only Website
+GET {{host}}/projects?status=1
+Authorization: Bearer {{loginA.response.body.$.token}}
+### 20. Page 1, size 2. Expected: Backend API, Mobile App, totalCount 3
+GET {{host}}/projects?page=1&pageSize=2 
+Authorization: Bearer {{loginA.response.body.$.token}}
+### 21. Page 2, size 2. Expected: only Website, totalCount 3
+GET {{host}}/projects?page=2&pageSize=2
+Authorization: Bearer {{loginA.response.body.$.token}}
+### 22. Sort by name A→Z. Expected: Backend API, Mobile App, Website
+GET {{host}}/projects?sortBy=name&sortDir=asc
+Authorization: Bearer {{loginA.response.body.$.token}}
+### 22b. Sort by name Z→A. Expected: Website, Mobile App, Backend API
+GET {{host}}/projects?sortBy=name&sortDir=desc
+Authorization: Bearer {{loginA.response.body.$.token}}
+### 23. pageSize too big. Expected: 400
+GET {{host}}/projects?pageSize=200
+Authorization: Bearer {{loginA.response.body.$.token}}
+### 24. page is 0. Expected: 400
+GET {{host}}/projects?page=0
+Authorization: Bearer {{loginA.response.body.$.token}}
